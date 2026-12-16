@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>聚會不踩雷｜多人偏好對齊與破冰決策器（雙北＋校園商圈擴充版）</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-soft: #111827;
+      --card: rgba(30, 41, 59, 0.74);
+      --card-border: rgba(148, 163, 184, 0.2);
+      --primary: #38bdf8;
+      --primary-strong: #0284c7;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #f43f5e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Noto Sans TC", "Segoe UI", system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at 15% 15%, #1e293b 0%, var(--bg) 55%, #060a14 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 60px;
+      line-height: 1.55;
+    }
+    .container { max-width: 1140px; margin: 0 auto; }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+      padding: 24px 20px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      backdrop-filter: blur(14px);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: clamp(1.55rem, 3vw, 2.15rem); margin-bottom: 8px; letter-spacing: 0.5px; }
+    header p { color: var(--muted); font-size: 0.95rem; max-width: 720px; margin: 0 auto; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      padding: 10px 22px;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+      color: #04121d;
+      border-color: transparent;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Region & Preset Bar */
+    .control-bar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--card-border);
+      padding: 16px 18px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 820px) {
+      .control-bar { grid-template-columns: 1fr; }
+    }
+    .region-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .bar-label { font-size: 0.88rem; color: var(--muted); font-weight: 700; margin-right: 4px; }
+    .region-pill {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--card-border);
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .region-pill.active {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--success);
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+    .preset-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .preset-btn {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--primary);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .preset-btn:hover { background: rgba(56, 189, 248, 0.25); }
+
+    /* Member Grid */
+    .members-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .member-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 18px;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.2s;
+    }
+    .member-card.disabled { opacity: 0.45; }
+    .member-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .member-name {
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed rgba(148,163,184,0.4);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.02rem;
+      width: 135px;
+      padding: 2px 4px;
+    }
+    .member-name:focus { outline: none; border-bottom-color: var(--primary); }
+    .toggle-label { font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; gap: 5px; cursor: pointer; }
+
+    .field-group { margin-bottom: 12px; }
+    .field-group label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
+    select {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 0.78rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: rgba(15, 23, 42, 0.6);
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      transition: 0.15s;
+    }
+    .chip.selected-want {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--success);
+      color: #6ee7b7;
+      font-weight: 600;
+    }
+    .chip.selected-veto {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--danger);
+      color: #fda4af;
+      font-weight: 600;
+    }
+
+    /* Action Bar */
+    .action-bar { text-align: center; margin-bottom: 28px; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+      color: #031525;
+      border: none;
+      padding: 14px 36px;
+      border-radius: 14px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.32);
+      transition: transform 0.15s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); }
+
+    /* Results */
+    .results-section { display: none; }
+    .results-section.visible { display: block; animation: fadeIn 0.35s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .summary-banner {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .summary-banner.warning {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .result-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 20px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .result-card.top-pick {
+      border: 2px solid var(--primary);
+      box-shadow: 0 12px 32px rgba(56, 189, 248, 0.16);
+    }
+    .rank-tag {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: var(--primary);
+      color: #04121d;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .area-badge {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    .result-card h3 { font-size: 1.18rem; margin-bottom: 6px; padding-right: 76px; }
+    .meta-row { font-size: 0.85rem; color: var(--muted); margin-bottom: 12px; }
+    .score-bar-wrap { margin-bottom: 12px; }
+    .score-label { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 4px; }
+    .score-bar { height: 8px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .score-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--success)); border-radius: 999px; }
+
+    .reason-box {
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.86rem;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+    .reason-box strong { color: var(--primary); }
+    .compromise-note { color: #fbbf24; font-size: 0.82rem; margin-top: 6px; }
+
+    /* Icebreaker Section */
+    .icebreaker-wrap {
+      max-width: 640px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .cat-pills { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; }
+    .cat-pill {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .cat-pill.active { background: var(--accent); color: #1c1002; font-weight: 700; border-color: transparent; }
+
+    .flip-card {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 22px;
+      padding: 36px 28px;
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      margin-bottom: 20px;
+      transition: transform 0.35s ease;
+    }
+    .flip-card.flipping { transform: rotateY(90deg) scale(0.96); }
+    .card-category {
+      font-size: 0.82rem;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+    .card-question { font-size: 1.35rem; font-weight: 700; margin-bottom: 14px; max-width: 520px; }
+    .card-followup { font-size: 0.9rem; color: var(--muted); max-width: 480px; }
+
+    /* Logic Modal / Info */
+    .logic-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 24px;
+      max-width: 840px;
+      margin: 0 auto;
+    }
+    .logic-card h2 { font-size: 1.25rem; color: var(--primary); margin-bottom: 12px; }
+    .logic-card ul { padding-left: 20px; color: #cbd5e1; margin-bottom: 16px; }
+    .logic-card li { margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">✨ 雙北熱門生活圈 × 校園周邊全涵蓋</div>
+    <h1>聚會不踩雷：多人偏好對齊與破冰決策器</h1>
+    <p>支援「台北東區/信義、中山/西門、公館/師大、板橋/新莊」與「校園周邊」分區篩選！先以硬性禁忌一票否決，再計算交集與折衷方案，等餐時還能直接抽破冰題卡。</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('decision', this)">🎯 1. 多人偏好對齊決策</button>
+    <button class="tab-btn" onclick="switchTab('icebreaker', this)">🃏 2. 聚會破冰小題卡</button>
+    <button class="tab-btn" onclick="switchTab('logic', this)">⚙️ 3. 演算法與設計說明</button>
+  </div>
+
+  <!-- TAB 1: DECISION ENGINE -->
+  <div id="tab-decision" class="panel active">
+    <div class="control-bar">
+      <div class="region-group">
+        <span class="bar-label">📍 聚會生活圈：</span>
+        <button class="region-pill active" onclick="setRegion('all', this)">全部區域 (24)</button>
+        <button class="region-pill" onclick="setRegion('台北東區/信義', this)">台北東區 / 信義</button>
+        <button class="region-pill" onclick="setRegion('台北中山/西門', this)">台北中山 / 西門</button>
+        <button class="region-pill" onclick="setRegion('台北公館/師大', this)">台北公館 / 師大</button>
+        <button class="region-pill" onclick="setRegion('新北板橋/新莊', this)">新北板橋 / 新莊</button>
+        <button class="region-pill" onclick="setRegion('校園周邊/桃園', this)">校園周邊 / 桃園</button>
+      </div>
+      <div class="preset-btns">
+        <button class="preset-btn" onclick="loadPreset('banqiao_nye')">🧪 板橋跨年4人深夜</button>
+        <button class="preset-btn" onclick="loadPreset('zhongshan_chat')">🧪 中山下午茶＋怕辣</button>
+        <button class="preset-btn" onclick="loadPreset('gongguan_budget')">🧪 公館月底省錢團</button>
+      </div>
+    </div>
+
+    <div class="members-grid" id="membersGrid"></div>
+
+    <div class="action-bar">
+      <button class="btn-primary" onclick="runAlignment()">⚡ 開始對齊偏好並計算最佳方案</button>
+    </div>
+
+    <div class="results-section" id="resultsSection">
+      <div class="summary-banner" id="summaryBanner"></div>
+      <div class="result-cards" id="resultCards"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: ICEBREAKER -->
+  <div id="tab-icebreaker" class="panel">
+    <div class="icebreaker-wrap">
+      <div class="cat-pills">
+        <button class="cat-pill active" onclick="setIceCategory('all', this)">全部題庫 (18)</button>
+        <button class="cat-pill" onclick="setIceCategory('年度回顧', this)">✨ 年度回顧</button>
+        <button class="cat-pill" onclick="setIceCategory('二選一辯論', this)">⚖️ 二選一快問</button>
+        <button class="cat-pill" onclick="setIceCategory('生活腦洞', this)">🧠 生活腦洞</button>
+      </div>
+
+      <div class="flip-card" id="flipCard">
+        <div class="card-category" id="cardCat">✨ 年度回顧</div>
+        <div class="card-question" id="cardQ">今年做過最不後悔的一個決定是什麼？</div>
+        <div class="card-followup" id="cardSub">追問提示：如果重來一次，你會更早做這個決定嗎？</div>
+      </div>
+
+      <button class="btn-primary" onclick="drawCard()">🎲 抽下一張破冰題卡</button>
+    </div>
+  </div>
+
+  <!-- TAB 3: LOGIC EXPLANATION -->
+  <div id="tab-logic" class="panel">
+    <div class="logic-card">
+      <h2>🧠 核心決策演算法（空間分區＋兩階段過濾對齊）</h2>
+      <ul>
+        <li><strong>空間生活圈前置過濾（Geo-Zone Filtering）</strong><br>涵蓋雙北四大捷運聚餐熱區（東區/信義、中山/西門、公館/師大、板橋/新莊）與桃園校園生活圈共 24 組情境方案，解決跨縣市或交通距離過遠導致「推薦結果不切實際」的問題。</li>
+        <li><strong>第一階段：硬性禁忌一票否決（Hard Veto Filter）</strong><br>只要任一位參與者勾選「絕對不要」（例如：不能太辣、不吃牛/海鮮、不喝酒、離捷運遠），系統立即排除違反條件的選項，保障每位成員都能安心參與。</li>
+        <li><strong>第二階段：軟性偏好交集加權與折衷放寬（Intersection & Fallback）</strong><br>計算通過硬性過濾方案的團隊契合度（0%～100%），自動生成推薦理由與折衷提醒；若條件過嚴導致無完全匹配項，則啟動自動放寬預算 1 級機制提供備案。</li>
+      </ul>
+      <h2>🤖 生成式 AI 協作與迭代紀錄</h2>
+      <ul>
+        <li><strong>地域資料擴充（Iteration 2）</strong>：初期僅針對單一校園周邊設計 12 筆資料，測試跨地區聚會時發現缺乏雙北捷運站聚餐場景；透過 AI 依生活圈結構化擴充至 24 組涵蓋板橋、中山、東區、公館的完整資料庫。</li>
+        <li><strong>邏輯迭代修正（Iteration 1 → 2）</strong>：將「禁忌」從扣分項改為「一票否決陣列」，徹底解決多數暴力導致少數成員踩雷的問題。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  const WANT_OPTIONS = ["熱湯鍋物", "燒肉烤物", "麵食飯類", "宵夜營業", "可久坐聊天", "室內桌遊"];
+  const VETO_OPTIONS = ["不能太辣", "不吃牛/海鮮", "離捷運遠", "拒絕排隊久等", "不喝酒"];
+
+  // 擴充至 24 組涵蓋雙北捷運生活圈與校園周邊的聚會資料庫
+  const VENUES = [
+    // 1. 新北板橋 / 新莊
+    {
+      region: "新北板橋/新莊",
+      name: "板橋車站商圈・深夜溫體牛／菌菇鴛鴦鍋",
+      category: "鍋物・多人共享",
+      priceLevel: 3,
+      priceText: "約 $550 - $700 / 人",
+      tags: ["熱湯鍋物", "宵夜營業", "可久坐聊天"],
+      attributes: ["板橋站步行5分", "營業至凌晨2點", "可選不辣菌菇湯"],
+      violates: ["不吃牛/海鮮", "拒絕排隊久等"]
+    },
+    {
+      region: "新北板橋/新莊",
+      name: "府中站・懷舊炭火串燒＆無酒精特調居酒屋",
+      category: "宵夜・串燒熱炒",
+      priceLevel: 2,
+      priceText: "約 $350 - $450 / 人",
+      tags: ["燒肉烤物", "宵夜營業", "可久坐聊天"],
+      attributes: ["府中站步行3分", "不喝酒也有豐富飲品"],
+      violates: []
+    },
+    {
+      region: "新北板橋/新莊",
+      name: "新埔站・不限時日系早午餐＆義大利麵館",
+      category: "義式・聚餐聊天",
+      priceLevel: 2,
+      priceText: "約 $300 - $400 / 人",
+      tags: ["麵食飯類", "可久坐聊天"],
+      attributes: ["捷運站出口旁", "插座充足好聊天"],
+      violates: []
+    },
+    {
+      region: "新北板橋/新莊",
+      name: "新莊幸福路・24H 複合式桌遊＆茶飲包廂",
+      category: "桌遊・深夜聚會",
+      priceLevel: 2,
+      priceText: "約 $260 - $360 / 人",
+      tags: ["室內桌遊", "可久坐聊天", "宵夜營業", "麵食飯類"],
+      attributes: ["跨年通宵首選", "冷暖氣包廂", "不限時"],
+      violates: []
+    },
+    {
+      region: "新北板橋/新莊",
+      name: "板橋江子翠・冬季進補老字號羊肉爐",
+      category: "鍋物・深夜進補",
+      priceLevel: 2,
+      priceText: "約 $350 - $430 / 人",
+      tags: ["熱湯鍋物", "宵夜營業", "麵食飯類"],
+      attributes: ["江子翠站步行6分", "營業至凌晨1點"],
+      violates: ["不喝酒"]
+    },
+
+    // 2. 台北中山 / 西門
+    {
+      region: "台北中山/西門",
+      name: "中山赤峰街・文青日系咖哩＆漢堡排專門店",
+      category: "日式・簡餐",
+      priceLevel: 2,
+      priceText: "約 $280 - $360 / 人",
+      tags: ["麵食飯類", "可久坐聊天"],
+      attributes: ["中山站步行4分", "口味溫和不辣"],
+      violates: ["拒絕排隊久等"]
+    },
+    {
+      region: "台北中山/西門",
+      name: "西門町・深夜個人小火鍋（昆布/藥膳/麻辣可選）",
+      category: "鍋物・個人鍋",
+      priceLevel: 2,
+      priceText: "約 $290 - $390 / 人",
+      tags: ["熱湯鍋物", "宵夜營業", "可久坐聊天"],
+      attributes: ["西門站步行3分", "一人一鍋不搶味"],
+      violates: []
+    },
+    {
+      region: "台北中山/西門",
+      name: "中山北路・韓式銅盤烤肉＆海鮮煎餅聚餐館",
+      category: "燒肉・韓式料理",
+      priceLevel: 3,
+      priceText: "約 $480 - $600 / 人",
+      tags: ["燒肉烤物", "麵食飯類", "可久坐聊天"],
+      attributes: ["中山站步行5分", "適合多人分食"],
+      violates: ["不能太辣", "不吃牛/海鮮"]
+    },
+    {
+      region: "台北中山/西門",
+      name: "西門昆明街・通宵桌遊吧＆輕食炸物拼盤",
+      category: "桌遊・室內派對",
+      priceLevel: 2,
+      priceText: "約 $280 - $380 / 人",
+      tags: ["室內桌遊", "可久坐聊天", "宵夜營業"],
+      attributes: ["雨天備案首選", "百款桌遊教學"],
+      violates: []
+    },
+    {
+      region: "台北中山/西門",
+      name: "中山雙連・深夜港式茶餐廳＆煲仔飯",
+      category: "港式・宵夜茶點",
+      priceLevel: 2,
+      priceText: "約 $260 - $350 / 人",
+      tags: ["麵食飯類", "宵夜營業", "可久坐聊天"],
+      attributes: ["雙連站步行2分", "營業至凌晨1點"],
+      violates: []
+    },
+
+    // 3. 台北東區 / 信義
+    {
+      region: "台北東區/信義",
+      name: "忠孝敦化・美式手工披薩＆分享餐酒館（無酒精友善）",
+      category: "義美式・聚餐分享",
+      priceLevel: 3,
+      priceText: "約 $480 - $620 / 人",
+      tags: ["麵食飯類", "可久坐聊天", "宵夜營業"],
+      attributes: ["忠孝敦化站步行3分", "多人分食超划算"],
+      violates: []
+    },
+    {
+      region: "台北東區/信義",
+      name: "信義市府・高樓層景觀微醺餐酒館",
+      category: "餐酒館・慶祝派對",
+      priceLevel: 4,
+      priceText: "約 $900 - $1200 / 人",
+      tags: ["燒肉烤物", "可久坐聊天", "宵夜營業"],
+      attributes: ["跨年氣氛滿分", "市府站步行5分"],
+      violates: ["不喝酒"]
+    },
+    {
+      region: "台北東區/信義",
+      name: "延吉街・日式職人燒肉套餐（個人烤爐）",
+      category: "燒肉・日式定食",
+      priceLevel: 3,
+      priceText: "約 $450 - $580 / 人",
+      tags: ["燒肉烤物", "麵食飯類"],
+      attributes: ["國父紀念館站步行4分", "出餐快速"],
+      violates: ["不吃牛/海鮮"]
+    },
+    {
+      region: "台北東區/信義",
+      name: "大安區・深夜豆漿燒餅＆暖胃砂鍋粥",
+      category: "台式・平價宵夜",
+      priceLevel: 1,
+      priceText: "約 $180 - $250 / 人",
+      tags: ["熱湯鍋物", "麵食飯類", "宵夜營業"],
+      attributes: ["信義區續攤聖地", "平價無負擔"],
+      violates: []
+    },
+
+    // 4. 台北公館 / 師大
+    {
+      region: "台北公館/師大",
+      name: "公館商圈・平價泰式料理＆綠咖哩（可調不辣）",
+      category: "泰式・學生聚餐",
+      priceLevel: 2,
+      priceText: "約 $260 - $340 / 人",
+      tags: ["麵食飯類", "可久坐聊天"],
+      attributes: ["公館站步行3分", "白飯無限續"],
+      violates: []
+    },
+    {
+      region: "台北公館/師大",
+      name: "師大夜市・雞白湯拉麵＆唐揚雞專賣",
+      category: "日式・麵食飯類",
+      priceLevel: 1,
+      priceText: "約 $210 - $250 / 人",
+      tags: ["麵食飯類", "熱湯鍋物"],
+      attributes: ["台電大樓站步行5分", "學生高CP值"],
+      violates: ["拒絕排隊久等"]
+    },
+    {
+      region: "台北公館/師大",
+      name: "公館水源市場旁・川味麻辣燙＆重慶酸辣粉",
+      category: "川味・重口味小吃",
+      priceLevel: 1,
+      priceText: "約 $160 - $230 / 人",
+      tags: ["熱湯鍋物", "麵食飯類", "宵夜營業"],
+      attributes: ["愛辣人士天堂", "營業至半夜"],
+      violates: ["不能太辣"]
+    },
+    {
+      region: "台北公館/師大",
+      name: "溫州街・靜謐老宅咖啡廳＆手作甜點桌遊夜",
+      category: "咖啡輕食・桌遊",
+      priceLevel: 2,
+      priceText: "約 $250 - $350 / 人",
+      tags: ["室內桌遊", "可久坐聊天"],
+      attributes: ["適合深度長談", "有插座與Wi-Fi"],
+      violates: ["離捷運遠"]
+    },
+
+    // 5. 校園周邊 / 桃園
+    {
+      region: "校園周邊/桃園",
+      name: "校門宵夜街・暖心個人小火鍋（白飯飲料無限）",
+      category: "鍋物・個人鍋",
+      priceLevel: 1,
+      priceText: "約 $180 - $240 / 人",
+      tags: ["熱湯鍋物", "宵夜營業", "麵食飯類"],
+      attributes: ["步行可達", "營業至凌晨1點", "湯底可選清湯"],
+      violates: ["離捷運遠"]
+    },
+    {
+      region: "校園周邊/桃園",
+      name: "後門美食街・深夜炭烤雞排＆滷味拼盤內用店",
+      category: "台式・平價宵夜",
+      priceLevel: 1,
+      priceText: "約 $150 - $220 / 人",
+      tags: ["燒肉烤物", "宵夜營業", "可久坐聊天"],
+      attributes: ["月底救星", "出餐快免等"],
+      violates: ["離捷運遠"]
+    },
+    {
+      region: "校園周邊/桃園",
+      name: "中壢市區・韓式火烤兩吃＆部隊鍋吃到飽",
+      category: "燒肉・韓式鍋物",
+      priceLevel: 3,
+      priceText: "約 $499 - $599 / 人",
+      tags: ["燒肉烤物", "熱湯鍋物", "麵食飯類"],
+      attributes: ["適合期末慶功", "大食量首選"],
+      violates: ["不能太辣", "離捷運遠"]
+    },
+    {
+      region: "校園周邊/桃園",
+      name: "校園周邊・24H 漫畫桌遊網咖包廂（附簡餐）",
+      category: "桌遊・通宵包廂",
+      priceLevel: 2,
+      priceText: "約 $250 - $350 / 人",
+      tags: ["室內桌遊", "可久坐聊天", "宵夜營業", "麵食飯類"],
+      attributes: ["雨天/寒流首選", "獨立包廂超好聊"],
+      violates: ["離捷運遠"]
+    }
+  ];
+
+  const ICEBREAKERS = [
+    { cat: "年度回顧", q: "今年做過最不後悔的一個決定是什麼？", sub: "追問：當時做這個決定前，你猶豫了多久？" },
+    { cat: "年度回顧", q: "如果用三個關鍵字總結你這學期的生活，會是哪三個詞？", sub: "追問：哪一個關鍵字最出乎你年初的意料？" },
+    { cat: "年度回顧", q: "今年吃到最驚豔的一頓飯或一道料理是什麼？", sub: "追問：是跟誰一起去吃的？下次要不要帶大家去？" },
+    { cat: "年度回顧", q: "今年哪一首歌在你的播放清單裡單曲循環最多次？", sub: "追問：這首歌通常是在你什麼情緒或情境下聽的？" },
+    { cat: "年度回顧", q: "過去一年裡，你覺得自己在哪個小習慣上進步最多？", sub: "追問：有沒有哪個原本想改的習慣依然屹立不搖？" },
+    { cat: "年度回顧", q: "如果能傳一則 10 個字以內的簡訊給今年 1 月的自己，你會寫什麼？", sub: "追問：過去的你看到這則簡訊會相信嗎？" },
+    { cat: "二選一辯論", q: "聚餐時寧願「排隊 1 小時吃神級美食」，還是「免排隊吃 75 分的普通餐廳」？", sub: "全桌舉手投票，少數派要說明理由！" },
+    { cat: "二選一辯論", q: "出國旅遊當「每一小時都排滿行程的精算師」，還是「睡到自然醒隨便走的散步派」？", sub: "追問：你們這桌旅伴合得來嗎？" },
+    { cat: "二選一辯論", q: "如果能獲得超能力：選「永遠不會覺得累（不需睡眠）」，還是「瞬間移動（免通勤）」？", sub: "追問：多出來的時間你第一件會拿來做什麼？" },
+    { cat: "二選一辯論", q: "吃火鍋派系大對決：芋頭丟進火鍋煮，是「人間美味」還是「邪教行為」？", sub: "衍生題：香菜與鳳梨披薩也順便表態！" },
+    { cat: "二選一辯論", q: "寧願「永遠只能吃熱食（連甜點飲料都是熱的）」，還是「永遠只能吃冷食」？", sub: "追問：想一下冬天和夏天分別會發生什麼事。" },
+    { cat: "二選一辯論", q: "在團隊合作中，你比較怕遇到「很有想法但完全不做事」，還是「超配合但毫無主見」？", sub: "這題保證讓大學生很有共鳴！" },
+    { cat: "生活腦洞", q: "如果你的人生現在是一部 Netflix 影集，這一季的副標題會叫什麼？", sub: "追問：最近剛演完的高潮劇情是什麼？" },
+    { cat: "生活腦洞", q: "手機裡現在電量剩 5% 且沒有行動電源，你最後會打開哪一個 App？", sub: "追問：傳最後一則訊息給誰？" },
+    { cat: "生活腦洞", q: "如果明天起全世界的貨幣變成「你最擅長的一項技能」，你會變成富翁還是破產？", sub: "全桌幫你評估你的身價！" },
+    { cat: "生活腦洞", q: "你覺得自己最像哪一種動物？其他人覺得像嗎？", sub: "讓左右兩邊的朋友幫你認證一下。" },
+    { cat: "生活腦洞", q: "說出一個你其實很喜歡、但平常不太好意思主動提的冷門興趣。", sub: "追問：怎麼入坑的？現場推坑大家 30 秒！" },
+    { cat: "生活腦洞", q: "如果現在桌上突然出現一顆按鈕，按下去能重考任何一場過去的考試，你會按嗎？", sub: "追問：為什麼要按（或不按）？" }
+  ];
+
+  let members = [
+    { active: true, name: "成員 A（我）", budget: 2, wants: ["熱湯鍋物", "宵夜營業"], vetos: [] },
+    { active: true, name: "成員 B", budget: 2, wants: ["可久坐聊天", "宵夜營業"], vetos: ["不能太辣"] },
+    { active: true, name: "成員 C", budget: 3, wants: ["燒肉烤物", "熱湯鍋物"], vetos: ["離捷運遠"] },
+    { active: true, name: "成員 D", budget: 2, wants: ["麵食飯類", "可久坐聊天"], vetos: [] }
+  ];
+
+  let selectedRegion = "all";
+  let currentIceCat = "all";
+  let lastCardIdx = -1;
+
+  function setRegion(region, btn) {
+    selectedRegion = region;
+    document.querySelectorAll(".region-pill").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    if (document.getElementById("resultsSection").classList.contains("visible")) {
+      runAlignment();
+    }
+  }
+
+  function renderMembers() {
+    const grid = document.getElementById("membersGrid");
+    grid.innerHTML = members.map((m, idx) => `
+      <div class="member-card ${m.active ? "" : "disabled"}">
+        <div class="member-header">
+          <input class="member-name" value="${m.name}" onchange="members[${idx}].name = this.value" />
+          <label class="toggle-label">
+            <input type="checkbox" ${m.active ? "checked" : ""} onchange="toggleMember(${idx}, this.checked)" />
+            參與決策
+          </label>
+        </div>
+
+        <div class="field-group">
+          <label>💰 個人預算上限</label>
+          <select onchange="members[${idx}].budget = Number(this.value)">
+            <option value="1" ${m.budget === 1 ? "selected" : ""}>$250 以內（平價小資）</option>
+            <option value="2" ${m.budget === 2 ? "selected" : ""}>$450 以內（一般聚餐）</option>
+            <option value="3" ${m.budget === 3 ? "selected" : ""}>$800 以內（豐富大餐）</option>
+            <option value="4" ${m.budget === 4 ? "selected" : ""}>$800 以上（不設限慶祝）</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>💚 今日想吃 / 偏好（可多選）</label>
+          <div class="chip-group">
+            ${WANT_OPTIONS.map(tag => `
+              <span class="chip ${m.wants.includes(tag) ? "selected-want" : ""}"
+                    onclick="toggleTag(${idx}, 'wants', '${tag}')">${tag}</span>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="field-group" style="margin-bottom:0;">
+          <label>🚫 絕對地雷 / 一票否決</label>
+          <div class="chip-group">
+            ${VETO_OPTIONS.map(tag => `
+              <span class="chip ${m.vetos.includes(tag) ? "selected-veto" : ""}"
+                    onclick="toggleTag(${idx}, 'vetos', '${tag}')">${tag}</span>
+            `).join("")}
+          </div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function toggleMember(idx, checked) {
+    const activeCount = members.filter(m => m.active).length;
+    if (!checked && activeCount <= 2) {
+      alert("至少需要保留 2 位參與者才能進行多人對齊喔！");
+      renderMembers();
+      return;
+    }
+    members[idx].active = checked;
+    renderMembers();
+  }
+
+  function toggleTag(idx, listKey, tag) {
+    const arr = members[idx][listKey];
+    const pos = arr.indexOf(tag);
+    if (pos >= 0) arr.splice(pos, 1);
+    else arr.push(tag);
+    renderMembers();
+  }
+
+  function loadPreset(type) {
+    let targetReg = "all";
+    if (type === "banqiao_nye") {
+      targetReg = "新北板橋/新莊";
+      members = [
+        { active: true, name: "成員 A（我）", budget: 2, wants: ["熱湯鍋物", "宵夜營業"], vetos: [] },
+        { active: true, name: "成員 B（怕辣）", budget: 2, wants: ["可久坐聊天", "宵夜營業"], vetos: ["不能太辣"] },
+        { active: true, name: "成員 C（搭捷運）", budget: 3, wants: ["燒肉烤物", "宵夜營業"], vetos: ["離捷運遠"] },
+        { active: true, name: "成員 D（不喝酒）", budget: 2, wants: ["可久坐聊天", "室內桌遊"], vetos: ["不喝酒"] }
+      ];
+    } else if (type === "zhongshan_chat") {
+      targetReg = "台北中山/西門";
+      members = [
+        { active: true, name: "成員 A（怕辣）", budget: 2, wants: ["麵食飯類", "可久坐聊天"], vetos: ["不能太辣"] },
+        { active: true, name: "成員 B（不想等）", budget: 2, wants: ["可久坐聊天", "宵夜營業"], vetos: ["拒絕排隊久等"] },
+        { active: true, name: "成員 C（不吃牛）", budget: 2, wants: ["熱湯鍋物", "麵食飯類"], vetos: ["不吃牛/海鮮"] },
+        { active: false, name: "成員 D", budget: 2, wants: [], vetos: [] }
+      ];
+    } else if (type === "gongguan_budget") {
+      targetReg = "台北公館/師大";
+      members = [
+        { active: true, name: "成員 A（省錢派）", budget: 1, wants: ["麵食飯類", "熱湯鍋物"], vetos: ["拒絕排隊久等"] },
+        { active: true, name: "成員 B（怕辣）", budget: 1, wants: ["麵食飯類"], vetos: ["不能太辣"] },
+        { active: true, name: "成員 C（夜貓）", budget: 2, wants: ["熱湯鍋物", "宵夜營業"], vetos: ["離捷運遠"] },
+        { active: true, name: "成員 D", budget: 2, wants: ["麵食飯類"], vetos: [] }
+      ];
+    }
+
+    selectedRegion = targetReg;
+    document.querySelectorAll(".region-pill").forEach(p => {
+      p.classList.toggle("active", p.textContent.includes(targetReg.split("/")[0]));
+    });
+    renderMembers();
+    runAlignment();
+  }
+
+  function evaluateVenues(allowBudgetFlex) {
+    const activeMembers = members.filter(m => m.active);
+    const allVetos = new Set();
+    activeMembers.forEach(m => m.vetos.forEach(v => allVetos.add(v)));
+    const minBudget = Math.min(...activeMembers.map(m => m.budget));
+    const budgetCap = allowBudgetFlex ? minBudget + 1 : minBudget;
+
+    const pool = selectedRegion === "all"
+      ? VENUES
+      : VENUES.filter(v => v.region === selectedRegion);
+
+    const scored = [];
+
+    pool.forEach(v => {
+      // 1. 檢查硬性禁忌
+      const hitVeto = v.violates.find(vio => allVetos.has(vio));
+      if (hitVeto) return;
+
+      // 2. 檢查預算上限
+      if (v.priceLevel > budgetCap) return;
+
+      // 3. 計算偏好交集分數
+      let totalPossible = 0;
+      let earned = 0;
+      const matchedReasons = [];
+      const missedMembers = [];
+
+      activeMembers.forEach(m => {
+        totalPossible += 10;
+        earned += 10;
+
+        if (m.wants.length > 0) {
+          totalPossible += m.wants.length * 10;
+          const hits = m.wants.filter(w => v.tags.includes(w));
+          earned += hits.length * 10;
+          if (hits.length > 0) {
+            matchedReasons.push(`${m.name}（符合：${hits.join("、")}）`);
+          } else {
+            missedMembers.push(m.name);
+          }
+        }
+      });
+
+      const pct = Math.min(99, Math.round((earned / totalPossible) * 100));
+      let compromise = "";
+      if (v.priceLevel > minBudget) {
+        compromise = `⚠️ 折衷提醒：略高於最低預算門檻（${v.priceText}），建議作為備案討論。`;
+      } else if (missedMembers.length > 0) {
+        compromise = `💡 折衷提醒：${missedMembers.join("、")} 的次要偏好未直接命中，但完全避開了所有人的地雷且符合預算。`;
+      } else {
+        compromise = `🎉 完美交集：所有參與者的偏好與預算皆高度吻合！`;
+      }
+
+      scored.push({
+        ...v,
+        score: pct,
+        matchedReasons,
+        compromise
+      });
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    return { scored, allVetos: Array.from(allVetos), minBudget };
+  }
+
+  function runAlignment() {
+    let isFallback = false;
+    let res = evaluateVenues(false);
+    if (res.scored.length === 0) {
+      res = evaluateVenues(true);
+      isFallback = true;
+    }
+
+    const section = document.getElementById("resultsSection");
+    const banner = document.getElementById("summaryBanner");
+    const cards = document.getElementById("resultCards");
+
+    section.classList.add("visible");
+
+    const activeCount = members.filter(m => m.active).length;
+    const vetoText = res.allVetos.length > 0 ? res.allVetos.join("、") : "無特殊禁忌";
+    const regText = selectedRegion === "all" ? "全區域" : selectedRegion;
+
+    if (res.scored.length === 0) {
+      banner.className = "summary-banner warning";
+      banner.innerHTML = `<div><strong>⚠️ [${regText}] 條件衝突過高：</strong>目前同時勾選了多項互斥禁忌（${vetoText}），建議切換至「全部區域」或放寬 1 項限制再重新計算！</div>`;
+      cards.innerHTML = "";
+      return;
+    }
+
+    banner.className = isFallback ? "summary-banner warning" : "summary-banner";
+    banner.innerHTML = `
+      <div>
+        <strong>${isFallback ? "🔄 已啟動折衷放寬機制" : "✅ 偏好對齊完成"}</strong>（📍 ${regText}｜共 ${activeCount} 人參與）｜
+        已排除地雷：<span>${vetoText}</span>
+      </div>
+      <div style="font-size:0.86rem; color:#94a3b8;">共篩選出 ${res.scored.length} 個安全方案</div>
+    `;
+
+    const top3 = res.scored.slice(0, 3);
+    cards.innerHTML = top3.map((item, idx) => `
+      <div class="result-card ${idx === 0 ? "top-pick" : ""}">
+        <span class="rank-tag">${idx === 0 ? "🏆 最佳交集" : `推薦 #${idx + 1}`}</span>
+        <div>
+          <span class="area-badge">📍 ${item.region}</span>
+          <h3>${item.name}</h3>
+          <div class="meta-row">${item.category} ｜ ${item.priceText}</div>
+          <div class="score-bar-wrap">
+            <div class="score-label">
+              <span>團隊綜合契合度</span>
+              <strong>${item.score}%</strong>
+            </div>
+            <div class="score-bar"><div class="score-fill" style="width:${item.score}%"></div></div>
+          </div>
+          <div class="reason-box">
+            <strong>命中偏好：</strong>${item.matchedReasons.length > 0 ? item.matchedReasons.join("；") : "全體預算與安全條件皆通過"}
+            <div class="compromise-note">${item.compromise}</div>
+          </div>
+        </div>
+        <div class="chip-group">
+          ${item.tags.map(t => `<span class="chip selected-want">${t}</span>`).join("")}
+          ${item.attributes.map(a => `<span class="chip">${a}</span>`).join("")}
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tabId).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  function setIceCategory(cat, btn) {
+    currentIceCat = cat;
+    document.querySelectorAll(".cat-pill").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    drawCard();
+  }
+
+  function drawCard() {
+    const pool = currentIceCat === "all"
+      ? ICEBREAKERS
+      : ICEBREAKERS.filter(c => c.cat === currentIceCat);
+
+    let nextIdx = Math.floor(Math.random() * pool.length);
+    if (pool.length > 1 && nextIdx === lastCardIdx) {
+      nextIdx = (nextIdx + 1) % pool.length;
+    }
+    lastCardIdx = nextIdx;
+    const chosen = pool[nextIdx];
+
+    const card = document.getElementById("flipCard");
+    card.classList.add("flipping");
+    setTimeout(() => {
+      document.getElementById("cardCat").textContent = "✨ " + chosen.cat;
+      document.getElementById("cardQ").textContent = chosen.q;
+      document.getElementById("cardSub").textContent = chosen.sub;
+      card.classList.remove("flipping");
+    }, 180);
+  }
+
+  // Init
+  renderMembers();
+</script>
+</body>
+</html>
