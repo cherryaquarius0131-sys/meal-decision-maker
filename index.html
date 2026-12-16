@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>聚會不踩雷｜多人偏好對齊與破冰決策器</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #131c31;
+      --panel-light: #1e293b;
+      --border: #334155;
+      --primary: #38bdf8;
+      --accent: #a855f7;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', 'Noto Sans TC', sans-serif; }
+    body {
+      background: radial-gradient(circle at top right, #1e1b4b, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      font-size: 1.9rem;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+    header p { color: var(--muted); font-size: 0.95rem; }
+
+    /* Tabs */
+    .tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; }
+    .tab-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      color: #0b1120;
+      border-color: transparent;
+    }
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Preset Bar for Demo */
+    .preset-bar {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .preset-bar span { font-size: 0.9rem; color: var(--primary); font-weight: 600; }
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mini-btn {
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .mini-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* People Grid */
+    .people-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .person-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      position: relative;
+    }
+    .person-card.disabled { opacity: 0.45; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .person-name {
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed var(--border);
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 700;
+      width: 110px;
+      padding-bottom: 2px;
+    }
+    .person-name:focus { outline: none; border-bottom-color: var(--primary); }
+    .toggle-label { font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; gap: 4px; cursor: pointer; }
+    .field-group { margin-bottom: 12px; }
+    .field-label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    select {
+      width: 100%;
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 0.78rem;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-light);
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      transition: 0.15s;
+    }
+    .chip.selected-want { background: rgba(56, 189, 248, 0.2); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+    .chip.selected-ban { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); color: #fca5a5; font-weight: 600; }
+
+    .action-area { text-align: center; margin-bottom: 28px; }
+    .primary-btn {
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      color: #0b1120;
+      border: none;
+      padding: 14px 36px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: transform 0.15s;
+    }
+    .primary-btn:active { transform: scale(0.97); }
+
+    /* Results */
+    .results-box { display: grid; gap: 14px; }
+    .result-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--success);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .result-card.compromise { border-left-color: var(--warning); }
+    .res-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .res-title { font-size: 1.2rem; font-weight: 700; }
+    .score-badge {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .result-card.compromise .score-badge { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .tags-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { font-size: 0.78rem; padding: 3px 8px; border-radius: 5px; background: var(--panel-light); color: var(--muted); }
+    .reason-text { font-size: 0.92rem; line-height: 1.55; color: #e2e8f0; background: rgba(15, 23, 42, 0.6); padding: 10px 12px; border-radius: 8px; }
+    .eliminated-note { font-size: 0.85rem; color: var(--muted); text-align: center; margin-top: 8px; }
+
+    /* Icebreaker Card */
+    .ice-wrapper { max-width: 520px; margin: 0 auto; text-align: center; }
+    .ice-filters { display: flex; justify-content: center; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .card-stage { perspective: 1000px; height: 260px; margin-bottom: 20px; cursor: pointer; }
+    .flip-card {
+      width: 100%; height: 100%;
+      position: relative;
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+    }
+    .flip-card.flipped { transform: rotateY(180deg); }
+    .card-face {
+      position: absolute; width: 100%; height: 100%;
+      backface-visibility: hidden;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      padding: 28px;
+    }
+    .card-front {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border-color: var(--primary);
+    }
+    .card-front h3 { font-size: 1.4rem; color: var(--primary); margin-bottom: 8px; }
+    .card-back {
+      background: linear-gradient(135deg, #2e1065, #1e1b4b);
+      border-color: var(--accent);
+      transform: rotateY(180deg);
+    }
+    .ice-cat { font-size: 0.82rem; color: #d8b4fe; border: 1px solid #a855f7; padding: 3px 10px; border-radius: 999px; margin-bottom: 14px; }
+    .ice-q { font-size: 1.25rem; font-weight: 700; line-height: 1.5; margin-bottom: 12px; }
+    .ice-tip { font-size: 0.85rem; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎯 聚會不踩雷｜多人偏好對齊與破冰決策器</h1>
+    <p>硬性禁忌一票否決 × 交集權重計算 × 折衷理由生成 × 聚會暖場題卡</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('decision', this)">🍽️ 多人聚會決策引擎</button>
+    <button class="tab-btn" onclick="switchTab('icebreaker', this)">🃏 聚會暖場破冰抽卡</button>
+  </div>
+
+  <!-- TAB 1: DECISION ENGINE -->
+  <div id="tab-decision" class="section active">
+    <div class="preset-bar">
+      <span>⚡ 快速載入測試情境（Demo 展示用）：</span>
+      <div class="preset-btns">
+        <button class="mini-btn" onclick="applyPreset('lateNight')">情境一：4人深夜怕辣又怕貴</button>
+        <button class="mini-btn" onclick="applyPreset('groupChat')">情境二：3人想久坐聊天＋有人吃素</button>
+        <button class="mini-btn" onclick="applyPreset('reset')">清空重設</button>
+      </div>
+    </div>
+
+    <div class="people-grid" id="peopleGrid"></div>
+
+    <div class="action-area">
+      <button class="primary-btn" onclick="calculateMatch()">🔍 開始對齊偏好並產生決策</button>
+    </div>
+
+    <div class="results-box" id="resultsBox"></div>
+  </div>
+
+  <!-- TAB 2: ICEBREAKER -->
+  <div id="tab-icebreaker" class="section">
+    <div class="ice-wrapper">
+      <div class="ice-filters">
+        <button class="mini-btn" onclick="drawIcebreaker('all')">🎲 全部隨機</button>
+        <button class="mini-btn" onclick="drawIcebreaker('chill')">☕ 輕鬆暖場</button>
+        <button class="mini-btn" onclick="drawIcebreaker('debate')">⚡ 價值觀二選一</button>
+        <button class="mini-btn" onclick="drawIcebreaker('yearEnd')">🎆 年度回顧</button>
+      </div>
+
+      <div class="card-stage" onclick="document.getElementById('flipCard').classList.toggle('flipped')">
+        <div class="flip-card" id="flipCard">
+          <div class="card-face card-front">
+            <h3>🃏 點擊卡片或下方按鈕抽題</h3>
+            <p style="color: var(--muted); font-size: 0.9rem;">等餐、等人、跨年倒數冷場救星</p>
+          </div>
+          <div class="card-face card-back">
+            <span class="ice-cat" id="iceCat">類別</span>
+            <div class="ice-q" id="iceQ">題目載入中...</div>
+            <div class="ice-tip" id="iceTip">追問提示</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="primary-btn" onclick="drawIcebreaker('current')">🔄 抽下一張破冰卡</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const WANT_OPTIONS = ['熱湯鍋物', '飯麵主食', '炸物燒烤', '甜點飲料', '適合久坐聊天', '步行可達'];
+  const BAN_OPTIONS = ['禁辣', '禁牛豬', '須有蔬食', '禁太晚關門', '禁高價位'];
+
+  // AI 輔助擴充並人工校準之聚會候選資料庫
+  const VENUES = [
+    { name: '暖心昆布小火鍋（深夜營業）', price: 220, tags: ['熱湯鍋物', '適合久坐聊天', '步行可達'], traits: ['不辣可選', '有蔬食鍋', '營業至凌晨2點'] },
+    { name: '巷口日式咖哩與烏龍麵', price: 160, tags: ['飯麵主食', '步行可達'], traits: ['不辣可選', '平價快吃'] },
+    { name: '重慶麻辣燙與串串香', price: 250, tags: ['熱湯鍋物', '炸物燒烤'], traits: ['含辣基底', '營業至凌晨2點'] },
+    { name: '校門口深夜鹽酥雞＋手搖飲外帶', price: 130, tags: ['炸物燒烤', '甜點飲料', '步行可達'], traits: ['不辣可選', '營業至凌晨2點', '無內用久坐'] },
+    { name: '文青不限時咖啡廳＆輕食拼盤', price: 280, tags: ['甜點飲料', '適合久坐聊天'], traits: ['不辣可選', '有蔬食盤'] },
+    { name: '韓式銅盤烤肉與石鍋拌飯', price: 380, tags: ['飯麵主食', '炸物燒烤', '適合久坐聊天'], traits: ['不辣可選', '中高價位'] },
+    { name: '鮮蔬菌菇養生煲仔飯', price: 185, tags: ['飯麵主食', '熱湯鍋物', '步行可達'], traits: ['不辣可選', '有蔬食鍋'] },
+    { name: '桌遊吧＋能量飲品暢飲包廂', price: 240, tags: ['甜點飲料', '適合久坐聊天', '步行可達'], traits: ['不辣可選', '有蔬食餅乾', '營業至凌晨2點'] }
+  ];
+
+  const ICEBREAKERS = [
+    { cat: '輕鬆暖場', type: 'chill', q: '如果現在可以瞬間移動到世界任何地方吃宵夜，你會選哪裡？', tip: '追問：要帶在場的誰一起去？' },
+    { cat: '輕鬆暖場', type: 'chill', q: '最近手機相簿裡最莫名其妙的一張截圖是什麼？', tip: '敢直接秀出來的人免喝一杯飲料！' },
+    { cat: '價值觀二選一', type: 'debate', q: '聚餐時「食物超難吃但氣氛超嗨」vs.「食物超神但大家都在滑手機」，你選哪個？', tip: '每人限時 15 秒說出理由。' },
+    { cat: '價值觀二選一', type: 'debate', q: '出國旅遊你是「Excel 精準排程派」還是「睡醒看心情派」？', tip: '看看在場誰跟誰最適合當旅伴！' },
+    { cat: '年度回顧', type: 'yearEnd', q: '今年做過最不後悔的一個決定，或是最想感謝自己的一件事？', tip: '每人輪流分享 30 秒，給彼此一點掌聲。' },
+    { cat: '年度回顧', type: 'yearEnd', q: '如果用一部電影或一首歌形容你這學期／這一年，會是哪一首？', tip: '順便點播這首歌當作現場背景音樂吧！' }
+  ];
+
+  let people = [
+    { name: '成員 A（我）', active: true, budget: 250, wants: ['熱湯鍋物', '步行可達'], bans: ['禁辣'] },
+    { name: '成員 B', active: true, budget: 200, wants: ['飯麵主食', '步行可達'], bans: ['禁高價位'] },
+    { name: '成員 C', active: true, budget: 300, wants: ['適合久坐聊天', '甜點飲料'], bans: ['禁太晚關門'] },
+    { name: '成員 D', active: false, budget: 250, wants: [], bans: [] }
+  ];
+
+  let currentIceType = 'all';
+
+  function renderPeople() {
+    const grid = document.getElementById('peopleGrid');
+    grid.innerHTML = people.map((p, idx) => `
+      <div class="person-card ${p.active ? '' : 'disabled'}">
+        <div class="card-top">
+          <input class="person-name" value="${p.name}" onchange="people[${idx}].name = this.value" />
+          <label class="toggle-label">
+            <input type="checkbox" ${p.active ? 'checked' : ''} onchange="toggleActive(${idx}, this.checked)" /> 參與
+          </label>
+        </div>
+        <div class="field-group">
+          <span class="field-label">💰 預算上限</span>
+          <select onchange="people[${idx}].budget = Number(this.value)">
+            <option value="150" ${p.budget === 150 ? 'selected' : ''}>150 元以內（極省）</option>
+            <option value="200" ${p.budget === 200 ? 'selected' : ''}>200 元以內</option>
+            <option value="250" ${p.budget === 250 ? 'selected' : ''}>250 元以內</option>
+            <option value="300" ${p.budget === 300 ? 'selected' : ''}>300 元以內</option>
+            <option value="500" ${p.budget === 500 ? 'selected' : ''}>500 元以內（聚餐）</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <span class="field-label">❤️ 希望包含（加分項）</span>
+          <div class="chip-wrap">
+            ${WANT_OPTIONS.map(w => `
+              <span class="chip ${p.wants.includes(w) ? 'selected-want' : ''}" onclick="toggleChip(${idx}, 'wants', '${w}')">${w}</span>
+            `).join('')}
+          </div>
+        </div>
+        <div class="field-group" style="margin-bottom:0">
+          <span class="field-label">🚫 絕對地雷（一票否決）</span>
+          <div class="chip-wrap">
+            ${BAN_OPTIONS.map(b => `
+              <span class="chip ${p.bans.includes(b) ? 'selected-ban' : ''}" onclick="toggleChip(${idx}, 'bans', '${b}')">${b}</span>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function toggleActive(idx, val) { people[idx].active = val; renderPeople(); }
+  function toggleChip(idx, key, item) {
+    const arr = people[idx][key];
+    const pos = arr.indexOf(item);
+    if (pos >= 0) arr.splice(pos, 1); else arr.push(item);
+    renderPeople();
+  }
+
+  function applyPreset(type) {
+    if (type === 'lateNight') {
+      people = [
+        { name: '成員 A（怕辣）', active: true, budget: 250, wants: ['熱湯鍋物', '步行可達'], bans: ['禁辣', '禁太晚關門'] },
+        { name: '成員 B（省錢）', active: true, budget: 200, wants: ['飯麵主食'], bans: ['禁高價位'] },
+        { name: '成員 C（夜貓）', active: true, budget: 250, wants: ['炸物燒烤', '熱湯鍋物'], bans: ['禁太晚關門'] },
+        { name: '成員 D（聊天）', active: true, budget: 250, wants: ['適合久坐聊天'], bans: [] }
+      ];
+    } else if (type === 'groupChat') {
+      people = [
+        { name: '成員 A（蔬食）', active: true, budget: 300, wants: ['適合久坐聊天'], bans: ['須有蔬食'] },
+        { name: '成員 B（甜點控）', active: true, budget: 300, wants: ['甜點飲料', '適合久坐聊天'], bans: [] },
+        { name: '成員 C（想吃飽）', active: true, budget: 250, wants: ['飯麵主食', '熱湯鍋物'], bans: ['禁辣'] },
+        { name: '成員 D', active: false, budget: 250, wants: [], bans: [] }
+      ];
+    } else {
+      people.forEach(p => { p.wants = []; p.bans = []; p.budget = 250; });
+    }
+    renderPeople();
+    calculateMatch();
+  }
+
+  function checkHardBan(venue, activePeople) {
+    for (const p of activePeople) {
+      if (venue.price > p.budget) return `${p.name} 的預算上限為 ${p.budget} 元（此方案約 ${venue.price} 元）`;
+      if (p.bans.includes('禁辣') && venue.traits.includes('含辣基底')) return `${p.name} 設定「禁辣」`;
+      if (p.bans.includes('須有蔬食') && !venue.traits.some(t => t.includes('蔬食'))) return `${p.name} 需要「蔬食選項」`;
+      if (p.bans.includes('禁太晚關門') && !venue.traits.includes('營業至凌晨2點')) return `${p.name} 需要「深夜營業」`;
+      if (p.bans.includes('禁高價位') && venue.price > 250) return `${p.name} 排除「高價位」`;
+    }
+    return null;
+  }
+
+  function calculateMatch() {
+    const activePeople = people.filter(p => p.active);
+    const box = document.getElementById('resultsBox');
+    if (activePeople.length === 0) {
+      box.innerHTML = '<p class="eliminated-note">請至少勾選 1 位參與成員！</p>';
+      return;
+    }
+
+    const passed = [];
+    const eliminated = [];
+
+    VENUES.forEach(v => {
+      const banReason = checkHardBan(v, activePeople);
+      if (banReason) {
+        eliminated.push({ name: v.name, reason: banReason });
+        return;
+      }
+      let matchedWants = 0;
+      let totalWants = 0;
+      const satisfiedNotes = [];
+      const missedNotes = [];
+
+      activePeople.forEach(p => {
+        p.wants.forEach(w => {
+          totalWants++;
+          if (v.tags.includes(w)) {
+            matchedWants++;
+            satisfiedNotes.push(`${p.name}的「${w}」`);
+          } else {
+            missedNotes.push(`${p.name}想吃的「${w}」`);
+          }
+        });
+      });
+
+      const fitRate = totalWants === 0 ? 100 : Math.round((matchedWants / totalWants) * 100);
+      passed.push({ venue: v, fitRate, satisfiedNotes, missedNotes });
+    });
+
+    passed.sort((a, b) => b.fitRate - a.fitRate);
+
+    if (passed.length === 0) {
+      box.innerHTML = `
+        <div class="result-card compromise">
+          <div class="res-header"><span class="res-title">⚠️ 目前沒有方案能同時通過所有硬性禁忌與預算</span></div>
+          <div class="reason-text">建議放寬其中一項條件（例如將最低預算從 150 元調高至 200 元，或取消深夜時段限制），系統即可重新找出最佳折衷解。<br><br><strong>已淘汰原因摘要：</strong><br>${eliminated.map(e => `• ${e.name}：${e.reason}`).join('<br>')}</div>
+        </div>`;
+      return;
+    }
+
+    box.innerHTML = passed.slice(0, 3).map((item, i) => {
+      const isCompromise = item.fitRate < 70;
+      const reason = `✅ <strong>全體安全過關</strong>（皆符合每人預算與禁忌）。` +
+        (item.satisfiedNotes.length ? `滿足了 ${[...new Set(item.satisfiedNotes)].join('、')}。` : '') +
+        (item.missedNotes.length ? `<br>⚖️ <strong>折衷說明：</strong>為兼顧大家地雷，暫時犧牲了 ${[...new Set(item.missedNotes)].slice(0, 2).join('、')}。` : ' 完美命中所有人的偏好標籤！');
+      return `
+        <div class="result-card ${isCompromise ? 'compromise' : ''}">
+          <div class="res-header">
+            <span class="res-title">${i === 0 ? '🏆 最佳推薦：' : '🥈 備選方案：'}${item.venue.name}（約 $${item.venue.price}）</span>
+            <span class="score-badge">偏好交集度 ${item.fitRate}%</span>
+          </div>
+          <div class="tags-row">
+            ${item.venue.tags.map(t => `<span class="tag">#${t}</span>`).join('')}
+            ${item.venue.traits.map(t => `<span class="tag" style="color:#6ee7b7">✓ ${t}</span>`).join('')}
+          </div>
+          <div class="reason-text">${reason}</div>
+        </div>
+      `;
+    }).join('') + `<div class="eliminated-note">已自動為您過濾掉 ${eliminated.length} 個踩雷選項（例如：${eliminated.slice(0, 2).map(e => `${e.name}因${e.reason}`).join('；')}）</div>`;
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    if (tab === 'icebreaker') drawIcebreaker('all');
+  }
+
+  function drawIcebreaker(type) {
+    if (type !== 'current') currentIceType = type;
+    const pool = currentIceType === 'all' ? ICEBREAKERS : ICEBREAKERS.filter(i => i.type === currentIceType);
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const card = document.getElementById('flipCard');
+    card.classList.remove('flipped');
+    setTimeout(() => {
+      document.getElementById('iceCat').textContent = pick.cat;
+      document.getElementById('iceQ').textContent = pick.q;
+      document.getElementById('iceTip').textContent = '💡 ' + pick.tip;
+      card.classList.add('flipped');
+    }, 150);
+  }
+
+  renderPeople();
+  calculateMatch();
+</script>
+</body>
+</html>
